@@ -56,6 +56,8 @@ def list_alerts(classification: Optional[str] = None, limit: int = 100):
         rows = [dict(r) for r in c.execute(sql + " ORDER BY run_date DESC, drop_pct ASC LIMIT ?", args + [limit])]
         for r in rows:
             r["key_urls"] = json.loads(r["key_urls"] or "[]")
+            r["names"] = config.WATCHLIST.get(r["ticker"], [])
+            r["tier"] = config.tier(r["ticker"])
             r["articles"] = [dict(a) for a in c.execute(
                 "SELECT headline, source, url, published_at FROM articles WHERE alert_id = ? ORDER BY published_at DESC",
                 (r["id"],))]
@@ -148,6 +150,29 @@ def account_trades(account_id: int):
         return [{**t, **portfolio.trade_stats(t)} for t in _trades(c, account_id)]
 
 
+def _rule_text(a):
+    if not a["is_bot"]:
+        return "Your manual trades"
+    if a["require_class"] is None:
+        return "Buys every drop (ignores Gemini)"
+    return f"Buys {a['require_class']} \u2265 {a['min_confidence']:.0%} confidence"
+
+
+def _tier_breakdown(trades):
+    """Closed-trade results split by watchlist tier (core 25 vs extended 75)."""
+    out = {}
+    for t in trades:
+        if t["exit_price"] is None:
+            continue
+        b = out.setdefault(config.tier(t["ticker"]), {"trades": 0, "wins": 0, "pct_sum": 0.0})
+        pct = (t["exit_price"] / t["entry_price"] - 1) * 100
+        b["trades"] += 1
+        b["wins"] += pct > 0
+        b["pct_sum"] += pct
+    return {k: {"trades": v["trades"], "win_rate": round(v["wins"] / v["trades"] * 100, 1),
+                "avg_trade_pct": round(v["pct_sum"] / v["trades"], 2)} for k, v in out.items()}
+
+
 @app.get("/api/performance")
 def performance():
     """The experiment table: % growth per account, plus SPY over the same days.
@@ -166,6 +191,7 @@ def performance():
             acct_pct = round((last["total_value"] / a["starting_cash"] - 1) * 100, 2) if last else 0.0
             out.append({
                 "id": a["id"], "name": a["name"], "is_bot": bool(a["is_bot"]),
+                "rule": _rule_text(a),
                 "value": last["total_value"] if last else a["starting_cash"],
                 "account_pct": acct_pct,
                 "avg_trade_pct": s["avg_trade_pct"],
@@ -173,6 +199,7 @@ def performance():
                 "spy_pct_same_period": spy_pct,
                 "beat_spy": None if spy_pct is None else round(acct_pct - spy_pct, 2),
                 "since": first["snap_date"] if first else None,
+                "by_tier": _tier_breakdown(_trades(c, a["id"])),
                 "history": [{"date": x["snap_date"],
                              "pct": round((x["total_value"] / a["starting_cash"] - 1) * 100, 2),
                              "spy_pct": round((x["spy_price"] / first["spy_price"] - 1) * 100, 2)
@@ -268,6 +295,15 @@ def delete_trade(trade_id: int):
 class Settings(BaseModel):
     st_tax_rate: float = Field(ge=0, le=0.7)
     lt_tax_rate: float = Field(ge=0, le=0.7)
+
+
+@app.get("/api/status")
+def status():
+    """Header info: last pipeline run (latest snapshot date) and counts."""
+    with conn() as c:
+        last = c.execute("SELECT MAX(snap_date) FROM account_snapshots").fetchone()[0]
+        n_alerts = c.execute("SELECT COUNT(*) FROM alerts").fetchone()[0]
+    return {"last_run": last, "alerts": n_alerts, "watchlist": len(config.WATCHLIST)}
 
 
 @app.get("/api/settings")

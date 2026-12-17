@@ -16,7 +16,8 @@ def get_conn(path=config.DB_PATH):
 # EXISTS won't add them to a DB that already exists, so we ALTER them in.
 MIGRATIONS = {
     "alerts": {"catalyst": "TEXT", "key_urls": "TEXT"},
-    "paper_trades": {"account_id": "INTEGER REFERENCES accounts (id) ON DELETE CASCADE"},
+    "paper_trades": {"account_id": "INTEGER REFERENCES accounts (id) ON DELETE CASCADE",
+                     "signal_sent": "INTEGER NOT NULL DEFAULT 0"},
     "accounts": {"require_class": "TEXT", "min_confidence": "REAL", "trade_size": "REAL"},
 }
 

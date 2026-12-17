@@ -81,7 +81,8 @@ def check_exits(conn, quotes, spy_price, get_quote=None, log=print):
             conn.execute("UPDATE paper_trades SET exit_date = ?, exit_price = ?, spy_exit = ? WHERE id = ?",
                          (q["run_date"], q["price"], spy_price, t["id"]))
             events.append(f"{t['acct_name']} sold {t['ticker']} ({reason})")
-        else:
+        elif not t["signal_sent"]:                   # tell you once, not every morning
+            conn.execute("UPDATE paper_trades SET signal_sent = 1 WHERE id = ?", (t["id"],))
             events.append(f"Your {t['ticker']} in {t['acct_name']} hit {reason}, consider selling")
     return events
 

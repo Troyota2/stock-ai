@@ -1,0 +1,90 @@
+/* TannerPlayz dark theme, green accent for the money side of the site. */
+:root {
+  --bg: #111827; --panel: #1f2937; --panel-2: #273244; --line: rgba(255,255,255,.08);
+  --text: #d1d5db; --heading: #f9fafb; --muted: #9ca3af;
+  --accent: #10b981; --accent-hover: #34d399; --accent-glow: rgba(16,185,129,.35);
+  --up: #34d399; --down: #f87171; --warn: #fbbf24;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Inter', sans-serif; font-feature-settings: 'cv11','ss01';
+       background: var(--bg); color: var(--text); line-height: 1.5; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+h1 { font-size: 2.6rem; font-weight: 800; letter-spacing: -.02em; color: var(--heading); margin: 0; }
+h2 { font-size: 1.3rem; font-weight: 700; color: var(--heading); margin: 2rem 0 .75rem; }
+.accent { color: var(--accent); }
+.sub { margin: .25rem 0; color: var(--muted); }
+.status { margin: 0; font-size: .9rem; color: var(--muted); }
+.muted { color: var(--muted); } .small { font-size: .85rem; }
+.hidden { display: none !important; }
+
+.tabs { display: flex; gap: .5rem; margin: 1.5rem 0; flex-wrap: wrap; }
+.tab, .chip { border: 1px solid var(--line); background: var(--panel); color: var(--text);
+  padding: .55rem 1.2rem; border-radius: 50px; font: inherit; font-weight: 600; cursor: pointer;
+  transition: all .2s ease; }
+.tab:hover, .chip:hover { border-color: var(--accent); }
+.tab.active, .chip.active { background: var(--accent); color: #062a1e; border-color: var(--accent);
+  box-shadow: 0 4px 14px var(--accent-glow); }
+.chips { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.chip { padding: .35rem .9rem; font-size: .85rem; }
+
+.btn { background: var(--accent); color: #062a1e; border: none; padding: .6rem 1.3rem; border-radius: 50px;
+  font: inherit; font-weight: 700; cursor: pointer; transition: all .2s ease;
+  box-shadow: 0 4px 14px var(--accent-glow); }
+.btn:hover { background: var(--accent-hover); transform: translateY(-2px); }
+.btn:active { transform: translateY(0); }
+.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); box-shadow: none; }
+.btn.small { padding: .3rem .8rem; font-size: .8rem; }
+.btn.danger { background: transparent; color: var(--down); border: 1px solid var(--down); box-shadow: none; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1.1rem 1.25rem;
+  margin-bottom: .9rem; }
+.card-top { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+.ticker { font-size: 1.35rem; font-weight: 800; color: var(--heading); }
+.company { color: var(--muted); }
+.drop { font-weight: 700; }
+.up { color: var(--up); } .down { color: var(--down); }
+.badge { font-size: .75rem; font-weight: 700; padding: .2rem .6rem; border-radius: 50px; letter-spacing: .02em; }
+.b-PR_NOISE { background: rgba(16,185,129,.15); color: var(--up); }
+.b-FUNDAMENTAL { background: rgba(248,113,113,.15); color: var(--down); }
+.b-UNCLEAR, .b-none { background: rgba(156,163,175,.15); color: var(--muted); }
+.b-tier { background: var(--panel-2); color: var(--muted); }
+.catalyst { color: var(--heading); font-weight: 600; margin: .5rem 0 .25rem; }
+.metrics { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .85rem; color: var(--muted); margin: .4rem 0; }
+details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: .9rem; margin-top: .4rem; }
+.articles { margin: .5rem 0 0; padding-left: 1.1rem; font-size: .9rem; }
+.articles a { color: var(--text); } .articles a:hover { color: var(--accent-hover); }
+.actions { display: flex; gap: .5rem; margin-top: .8rem; flex-wrap: wrap; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; margin-top: 1rem; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1rem; }
+.stat .label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.stat .value { font-size: 1.15rem; font-weight: 800; color: var(--heading); white-space: nowrap; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th { text-align: left; color: var(--muted); font-weight: 600; font-size: .75rem; text-transform: uppercase;
+  letter-spacing: .05em; padding: .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: .55rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.bot-row td:first-child { font-weight: 700; color: var(--heading); }
+.rule { display: block; font-size: .75rem; color: var(--muted); font-weight: 400; }
+
+.row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.form { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+input, select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+  padding: .55rem .75rem; font: inherit; }
+input:focus, select:focus { outline: none; border-color: var(--accent); }
+input[name=ticker] { width: 10rem; text-transform: uppercase; }
+input[name=ticker]::placeholder { text-transform: none; }
+input[name=amount], input[name=entry_price] { width: 8rem; }
+label { display: flex; gap: .4rem; align-items: center; font-size: .9rem; }
+label input { width: 6rem; }
+
+.empty { color: var(--muted); padding: 1.5rem; text-align: center; background: var(--panel); border-radius: 16px; }
+.toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(150%);
+  background: var(--panel-2); color: var(--heading); border: 1px solid var(--accent); padding: .7rem 1.2rem;
+  border-radius: 50px; font-weight: 600; transition: transform .25s ease, opacity .25s ease; z-index: 10;
+  opacity: 0; visibility: hidden; }
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; }
+.toast.err { border-color: var(--down); }
+@media (max-width: 600px) { h1 { font-size: 2rem; } }

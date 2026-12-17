@@ -1,1 +1,83 @@
-<!doctype html><title>Stock-AI</title>placeholder
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock-AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Stock<span class="accent">-AI</span></h1>
+      <p class="sub">Overreaction detector &middot; paper-trading research. Not financial advice.</p>
+      <p class="status" id="status">Loading&hellip;</p>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="alerts">Alerts</button>
+      <button class="tab" data-tab="experiment">Experiment</button>
+      <button class="tab" data-tab="trades">My Trades</button>
+    </nav>
+
+    <!-- ALERTS -->
+    <section id="tab-alerts" class="panel">
+      <div class="chips" id="alertFilters">
+        <button class="chip active" data-f="">All</button>
+        <button class="chip" data-f="PR_NOISE">PR noise</button>
+        <button class="chip" data-f="FUNDAMENTAL">Fundamental</button>
+        <button class="chip" data-f="UNCLEAR">Unclear</button>
+      </div>
+      <div id="alerts"></div>
+    </section>
+
+    <!-- EXPERIMENT -->
+    <section id="tab-experiment" class="panel hidden">
+      <p class="muted">Same $10,000, same exits (+10% / &minus;7% / 30 days). Only the buy rule differs.
+        <b>Account %</b> = growth of the whole $10k. <b>Per trade %</b> = how good the picks were, ignoring idle cash.</p>
+      <div class="table-wrap"><table id="perfTable"></table></div>
+      <h2>By tier</h2>
+      <p class="muted">Core = original 25 mega-caps. Extended = rest of the S&amp;P 100.</p>
+      <div class="table-wrap"><table id="tierTable"></table></div>
+    </section>
+
+    <!-- MY TRADES -->
+    <section id="tab-trades" class="panel hidden">
+      <div class="row">
+        <select id="acctSelect"></select>
+        <button class="btn ghost" id="newAcctBtn">+ New account</button>
+      </div>
+      <div class="cards" id="acctStats"></div>
+
+      <h2>New paper trade</h2>
+      <form id="tradeForm" class="form">
+        <input name="ticker" placeholder="Ticker (e.g. CRM)" required maxlength="10">
+        <input name="amount" type="number" step="0.01" min="1" placeholder="$ amount" required>
+        <input name="entry_date" type="date" title="Leave blank for today">
+        <input name="entry_price" type="number" step="0.01" min="0.01" placeholder="Price (auto)">
+        <input name="notes" placeholder="Notes (optional)" maxlength="500">
+        <input name="alert_id" type="hidden">
+        <button class="btn" type="submit">Buy</button>
+      </form>
+      <p class="muted small">Price auto-fills from that day's close. Fill it in yourself if auto-fill fails.</p>
+
+      <h2>Open</h2>
+      <div class="table-wrap"><table id="openTable"></table></div>
+      <h2>Closed</h2>
+      <div class="table-wrap"><table id="closedTable"></table></div>
+
+      <h2>Tax estimate settings</h2>
+      <form id="taxForm" class="form">
+        <label>Short-term rate % <input name="st" type="number" step="0.1" min="0" max="70"></label>
+        <label>Long-term rate % <input name="lt" type="number" step="0.1" min="0" max="70"></label>
+        <button class="btn ghost" type="submit">Save</button>
+      </form>
+      <p class="muted small">Combined federal + state. Short-term = held 1 year or less. Estimates only, not tax advice.</p>
+    </section>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
