@@ -16,6 +16,26 @@ def get_conn(path=config.DB_PATH):
 # EXISTS won't add them to a DB that already exists, so we ALTER them in.
 MIGRATIONS = {
     "alerts": {"catalyst": "TEXT", "key_urls": "TEXT"},
+    "paper_trades": {"account_id": "INTEGER REFERENCES accounts (id) ON DELETE CASCADE"},
+    "accounts": {"require_class": "TEXT", "min_confidence": "REAL", "trade_size": "REAL"},
+}
+
+# Exit rules shared by every account: +10% take profit, -7% stop loss, 30 days.
+EXIT_RULES = (10.0, 7.0, 30)
+
+# The experiment. Same money, same exits; only the buy rule differs.
+BOTS = [
+    # name,          require_class, min_confidence
+    ("Strict Bot",   "PR_NOISE",    0.8),   # the real hypothesis
+    ("Loose Bot",    "PR_NOISE",    0.6),   # more trades, less picky
+    ("Control Bot",  None,          None),  # buys every drop, ignores Gemini
+]
+
+DEFAULT_SETTINGS = {
+    # Combined federal + state rates as decimals. Placeholders: set your own
+    # on the dashboard. Short-term = held <= 1 year (taxed like income).
+    "st_tax_rate": "0.30",
+    "lt_tax_rate": "0.20",
 }
 
 
@@ -27,6 +47,18 @@ def init_db(path=config.DB_PATH):
             for col, coltype in cols.items():
                 if col not in existing:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {coltype}")
+        for k, v in DEFAULT_SETTINGS.items():
+            conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (k, v))
+        tp, sl, days = EXIT_RULES
+        conn.execute(
+            """INSERT OR IGNORE INTO accounts (name, starting_cash, take_profit_pct, stop_loss_pct, max_hold_days)
+               VALUES ('Main', 10000, ?, ?, ?)""", (tp, sl, days))
+        for name, cls_, conf in BOTS:
+            conn.execute(
+                """INSERT OR IGNORE INTO accounts
+                     (name, starting_cash, is_bot, take_profit_pct, stop_loss_pct, max_hold_days,
+                      require_class, min_confidence, trade_size)
+                   VALUES (?, 10000, 1, ?, ?, ?, ?, ?, 1000)""", (name, tp, sl, days, cls_, conf))
 
 
 if __name__ == "__main__":

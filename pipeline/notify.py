@@ -51,7 +51,7 @@ def format_alert(alert, result):
     return title, body
 
 
-def format_summary(run_date, n_checked, drops, n_alerts, errors):
+def format_summary(run_date, n_checked, drops, n_alerts, errors, events=()):
     """drops: list of (quote, result_or_None)."""
     title = f"Stock-AI {run_date}: " + (f"{n_alerts} alert(s)" if n_alerts else
                                          f"{len(drops)} drop(s), no alerts" if drops else "nothing noteworthy")
@@ -59,6 +59,9 @@ def format_summary(run_date, n_checked, drops, n_alerts, errors):
     for q, r in drops:
         verdict = f"{r['classification']} {r['confidence']:.0%}" if r else "not classified"
         lines.append(f"- {q['ticker']} {q['drop_pct']:+.2f}%: {verdict}")
+    if events:
+        lines.append("\nPaper trading:")
+        lines += [f"- {e}" for e in events]
     if errors:
         lines.append(f"\n{len(errors)} error(s): " + ", ".join(t for t, _ in errors))
     return title, "\n".join(lines)
@@ -69,8 +72,8 @@ def send_alert(alert, result):
     return send(title, body, priority="high", tags=["rotating_light"])
 
 
-def send_summary(run_date, n_checked, drops, n_alerts, errors):
-    title, body = format_summary(run_date, n_checked, drops, n_alerts, errors)
+def send_summary(run_date, n_checked, drops, n_alerts, errors, events=()):
+    title, body = format_summary(run_date, n_checked, drops, n_alerts, errors, events)
     return send(title, body, priority="low", tags=["bar_chart"])
 
 
