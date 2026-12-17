@@ -1,0 +1,98 @@
+"""The 5:30 AM job: scan -> news -> metrics -> Gemini -> save -> notify.
+
+Safe to re-run the same day: existing alerts are reused, already-classified
+alerts skip Gemini (saves quota), and already-notified alerts don't re-push.
+One ticker failing never stops the others.
+
+Run:  python3 -m pipeline.run_daily
+Test: python3 -m pipeline.run_daily --threshold -1 --db test_run.db
+"""
+import argparse
+import json
+import time
+from datetime import datetime
+
+import config
+import db
+from pipeline import classify as cls
+from pipeline import fetch_metrics, fetch_news, fetch_prices, notify
+
+
+def process_drop(conn, q, log=print):
+    """Handle one flagged ticker. Returns (result_or_None, pushed_bool)."""
+    alert_id = db.save_alert(conn, q)
+    row = db.get_alert(conn, alert_id)
+
+    if row["classification"]:                      # re-run: already done today
+        log(f"  {q['ticker']}: already classified ({row['classification']}), skipping Gemini")
+        result = {"classification": row["classification"], "confidence": row["confidence"],
+                  "catalyst": row["catalyst"], "reasoning": row["reasoning"],
+                  "key_urls": json.loads(row["key_urls"] or "[]")}
+    else:
+        try:
+            metrics = fetch_metrics.get_metrics(q["ticker"])
+        except OSError as e:
+            log(f"  {q['ticker']}: metrics failed ({e}), continuing without")
+            metrics = {}
+        db.save_metrics(conn, alert_id, metrics)
+
+        try:
+            articles = fetch_news.get_news(q["ticker"], q["run_date"])
+        except OSError as e:
+            log(f"  {q['ticker']}: news failed ({e}), continuing without")
+            articles = []
+        db.save_articles(conn, alert_id, articles)
+        conn.commit()                              # save progress before the slow AI call
+
+        log(f"  {q['ticker']}: {len(articles)} articles, asking Gemini...")
+        result, err = cls.classify(q, metrics, articles)
+        if err:
+            log(f"  {q['ticker']}: classify failed: {err}")
+            return None, False
+        db.save_classification(conn, alert_id, result)
+        conn.commit()
+        log(f"  {q['ticker']}: {result['classification']} {result['confidence']:.0%} "
+            f"({result.get('model')}) - {result['catalyst']}")
+
+    pushed = False
+    if cls.should_notify(result) and not row["notified"]:
+        if notify.send_alert(q, result):
+            db.mark_notified(conn, alert_id)
+            conn.commit()
+            pushed = True
+    return result, pushed
+
+
+def run(threshold=config.DROP_THRESHOLD_PCT, db_path=config.DB_PATH, log=print):
+    started = time.time()
+    log(f"[{datetime.now():%Y-%m-%d %H:%M:%S}] Stock-AI run, threshold {threshold}%")
+    db.init_db(db_path)
+    conn = db.get_conn(db_path)
+
+    drops, quotes, errors = fetch_prices.find_drops(config.WATCHLIST, threshold)
+    log(f"  {len(quotes)} quotes, {len(drops)} drop(s), {len(errors)} price error(s)")
+
+    results, n_alerts = [], 0
+    for q in drops:
+        try:
+            result, pushed = process_drop(conn, q, log)
+        except Exception as e:                     # last-resort guard: never kill the run
+            log(f"  {q['ticker']}: unexpected error: {type(e).__name__}: {e}")
+            errors.append((q["ticker"], str(e)))
+            result, pushed = None, False
+        results.append((q, result))
+        n_alerts += pushed
+
+    run_date = quotes[0]["run_date"] if quotes else datetime.now().strftime("%Y-%m-%d")
+    notify.send_summary(run_date, len(quotes), results, n_alerts, errors)
+    conn.close()
+    log(f"  done in {time.time() - started:.0f}s: {n_alerts} alert(s) pushed")
+    return results, n_alerts, errors
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--threshold", type=float, default=config.DROP_THRESHOLD_PCT)
+    ap.add_argument("--db", default=str(config.DB_PATH), help="use a separate file for tests")
+    args = ap.parse_args()
+    run(args.threshold, args.db)

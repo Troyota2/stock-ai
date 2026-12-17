@@ -80,3 +80,11 @@ def save_classification(conn, alert_id, result):
         (result["classification"], result["confidence"], result["catalyst"],
          result["reasoning"], json.dumps(result["key_urls"]), alert_id),
     )
+
+
+def get_alert(conn, alert_id):
+    return conn.execute("SELECT * FROM alerts WHERE id = ?", (alert_id,)).fetchone()
+
+
+def mark_notified(conn, alert_id):
+    conn.execute("UPDATE alerts SET notified = 1 WHERE id = ?", (alert_id,))

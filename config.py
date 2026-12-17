@@ -37,6 +37,7 @@ DROP_THRESHOLD_PCT = -4.0   # flag if day change <= this
 # --- Notification rule: only push for likely overreactions. ---
 NOTIFY_CLASS = "PR_NOISE"
 NOTIFY_MIN_CONFIDENCE = 0.8
+DASHBOARD_URL = "https://stocks.tannerplayz.com"
 
 # --- Watchlist: ticker -> names news headlines use for that company. ---
 # Names are matched case-insensitively as whole words. Tickers of 1-2
