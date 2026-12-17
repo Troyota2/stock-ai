@@ -27,11 +27,15 @@ from pipeline import classify as cls
 from pipeline import bots, fetch_metrics, fetch_news, fetch_prices, notify
 
 
-def process_drop(conn, q, log=print):
+def process_drop(conn, q, log=print, allow_classify=True):
     """Handle one flagged ticker. Returns (alert_id, result_or_None, wants_push).
     Doesn't send anything itself, so run() can hold pushes until --send-at."""
     alert_id = db.save_alert(conn, q)
     row = db.get_alert(conn, alert_id)
+
+    if not row["classification"] and not allow_classify:
+        log(f"  {q['ticker']}: saved, but skipped Gemini (daily cap of {config.MAX_CLASSIFY_PER_RUN} reached)")
+        return alert_id, None, False
 
     if row["classification"]:                      # re-run: already done today
         log(f"  {q['ticker']}: already classified ({row['classification']}), skipping Gemini")
@@ -95,9 +99,10 @@ def run(threshold=config.DROP_THRESHOLD_PCT, db_path=config.DB_PATH, log=print,
     log(f"  {len(quotes)} quotes, {len(drops)} drop(s), {len(errors)} price error(s)")
 
     results, pending, alerts = [], [], []
-    for q in drops:
+    for i, q in enumerate(drops):                  # drops are sorted worst-first
         try:
-            alert_id, result, wants_push = process_drop(conn, q, log)
+            alert_id, result, wants_push = process_drop(
+                conn, q, log, allow_classify=i < config.MAX_CLASSIFY_PER_RUN)
         except Exception as e:                     # last-resort guard: never kill the run
             log(f"  {q['ticker']}: unexpected error: {type(e).__name__}: {e}")
             errors.append((q["ticker"], str(e)))

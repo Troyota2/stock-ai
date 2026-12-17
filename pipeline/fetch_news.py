@@ -47,7 +47,8 @@ def score_article(item, ticker):
         if any(_mentions(text, n) for n in names):
             return True
         # Tickers are case-sensitive and skipped if 1-2 letters (V, MA, HD...).
-        return len(ticker) > 2 and _mentions(text, ticker, ignore_case=False)
+        return (len(ticker) > 2 and ticker not in config.NO_TICKER_MATCH
+                and _mentions(text, ticker, ignore_case=False))
 
     score = HEADLINE_HIT if hit(headline) else (SUMMARY_HIT if hit(summary) else 0)
     if any(p in headline.lower() for p in ROUNDUP_PATTERNS):
