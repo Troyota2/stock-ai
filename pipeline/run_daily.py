@@ -6,11 +6,17 @@ One ticker failing never stops the others.
 
 Run:  python3 -m pipeline.run_daily
 Test: python3 -m pipeline.run_daily --threshold -1 --db test_run.db
+
+Cron note: the server clock is UTC, and 5:30 AM Pacific is 13:30 UTC in winter
+but 12:30 UTC in summer (daylight saving). So cron fires at BOTH times and
+--only-pt-hour 5 makes the wrong one exit immediately. Works year-round with
+no timezone support needed from cron itself.
 """
 import argparse
 import json
 import time
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import config
 import db
@@ -63,6 +69,12 @@ def process_drop(conn, q, log=print):
     return result, pushed
 
 
+def is_pt_hour(hour, now=None):
+    """True if it's currently `hour` o'clock in Pacific time."""
+    now = now or datetime.now(ZoneInfo("America/Los_Angeles"))
+    return now.hour == hour
+
+
 def run(threshold=config.DROP_THRESHOLD_PCT, db_path=config.DB_PATH, log=print):
     started = time.time()
     log(f"[{datetime.now():%Y-%m-%d %H:%M:%S}] Stock-AI run, threshold {threshold}%")
@@ -94,5 +106,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--threshold", type=float, default=config.DROP_THRESHOLD_PCT)
     ap.add_argument("--db", default=str(config.DB_PATH), help="use a separate file for tests")
+    ap.add_argument("--only-pt-hour", type=int, default=None,
+                    help="exit unless the current Pacific-time hour equals this (for cron)")
     args = ap.parse_args()
+    if args.only_pt_hour is not None and not is_pt_hour(args.only_pt_hour):
+        raise SystemExit(0)                        # the off-season cron slot: do nothing
     run(args.threshold, args.db)
